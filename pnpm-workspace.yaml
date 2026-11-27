@@ -1,0 +1,18 @@
+allowBuilds:
+  better-sqlite3: false
+  esbuild: true
+  sharp: true
+  workerd: true
+overrides:
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.3.8000
+peerDependencyRules:
+  allowedVersions:
+    vite: "*"
+permissions:
+  '@ui-sdk/core':
+    skills: true
+  void:
+    skills: [void]
+skills:
+  dirs:
+    - .claude/skills
