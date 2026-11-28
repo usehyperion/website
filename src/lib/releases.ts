@@ -19,6 +19,8 @@ interface GitHubRelease {
 
 export interface NoteItem {
 	scope: string | null;
+	/** Conventional-commit type when the notes carry one (feat, fix, …). */
+	type?: string | null;
 	html: string;
 	refs: { label: string; url: string; kind: "commit" | "pr" | "link" }[];
 }
@@ -114,19 +116,34 @@ function parseItem(line: string): NoteItem {
 		text = text.slice(0, match.index).trimEnd();
 	}
 
+	// GitHub's generated notes: "feat(chat): pinned messages by @user in <pull url>"
+	const generated = text.match(
+		/^(.*?)\s+by\s+@[\w-]+\s+in\s+(https:\/\/github\.com\/\S+\/pull\/(\d+))$/,
+	);
+	if (generated) {
+		refs.push({ label: `#${generated[3]}`, url: generated[2], kind: "pr" });
+		text = generated[1];
+	}
+
 	let scope: string | null = null;
+	let type: string | null = null;
 
 	const bold = text.match(/^\*\*([^*]+?):\*\*\s*(.*)$/);
+	const conventional = text.match(/^(\w+)(?:\(([^)]+)\))?!?:\s+(.*)$/);
 
 	if (bold) {
 		scope = bold[1];
 		text = bold[2];
+	} else if (conventional) {
+		type = conventional[1].toLowerCase();
+		scope = conventional[2] ?? null;
+		text = conventional[3];
 	}
 
 	// Release notes start lower-case ("jump to replies"); sentence-case them.
 	text = text.charAt(0).toUpperCase() + text.slice(1);
 
-	return { scope, html: renderInline(text), refs };
+	return { scope, type, html: renderInline(text), refs };
 }
 
 function parseNotes(body: string): NoteSection[] {
@@ -154,7 +171,29 @@ function parseNotes(body: string): NoteSection[] {
 		}
 	}
 
-	return sections.filter((section) => section.items.length > 0);
+	return sections.filter((section) => section.items.length > 0).flatMap(regroup);
+}
+
+const TYPE_SECTIONS: Record<string, string> = {
+	feat: "Features",
+	fix: "Bug Fixes",
+	perf: "Performance",
+};
+
+// Split a generated "What's Changed" list into the same groups release-please uses.
+function regroup(section: NoteSection): NoteSection[] {
+	if (!section.items.some((item) => item.type)) return [section];
+
+	const groups = new Map<string, NoteItem[]>();
+	for (const item of section.items) {
+		const title = (item.type && TYPE_SECTIONS[item.type]) || "Other changes";
+		groups.set(title, [...(groups.get(title) ?? []), item]);
+	}
+
+	const order = ["Features", "Bug Fixes", "Performance", "Other changes"];
+	return order
+		.filter((title) => groups.has(title))
+		.map((title) => ({ title, items: groups.get(title)! }));
 }
 
 export async function getReleases(): Promise<Release[]> {
