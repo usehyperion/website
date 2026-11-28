@@ -1,7 +1,15 @@
 <script lang="ts">
+	import { useShared } from "@void/svelte";
 	import Button from "../Button.svelte";
-	import { REPO_URL } from "../../lib/release-shared";
+	import DownloadButton from "../DownloadButton.svelte";
+	import { recommend, REPO_URL } from "../../lib/release-shared";
 	import Icon from "../Icon.svelte";
+
+	const shared = useShared();
+
+	const heroInstaller = $derived(
+		shared.latest ? recommend(shared.latest.installers, shared.platform) : null,
+	);
 </script>
 
 <section class="wrap pt-[clamp(32px,5vw,64px)]" aria-labelledby="hero-title">
@@ -16,13 +24,24 @@
 		</p>
 
 		<div class="mt-1.5 flex flex-wrap gap-2.5">
+			<DownloadButton latest={shared.latest} platform={shared.platform} size="lg" />
+
 			<Button href={REPO_URL} external size="lg">
 				<Icon name="github" />
 				View source
 			</Button>
 		</div>
 
-		<p class="font-mono text-caption text-subtle tabular-nums">macOS · Windows · Linux</p>
+		<p
+			class="flex flex-wrap gap-y-1.5 font-mono text-caption text-subtle tabular-nums [&>*+*]:before:mx-2.5 [&>*+*]:before:content-['·']"
+		>
+			{#if shared.latest}
+				<span>v{shared.latest.version}</span>
+				{#if heroInstaller}<span>{heroInstaller.label}</span>{/if}
+			{:else}
+				<span>macOS · Windows · Linux</span>
+			{/if}
+		</p>
 	</div>
 
 	<figure

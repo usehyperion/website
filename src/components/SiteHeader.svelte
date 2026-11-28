@@ -1,8 +1,11 @@
 <script lang="ts">
-	import { Link } from "@void/svelte";
+	import { Link, useShared } from "@void/svelte";
 	import Button from "./Button.svelte";
+	import DownloadButton from "./DownloadButton.svelte";
 	import Icon from "./Icon.svelte";
 	import { REPO_URL } from "../lib/release-shared";
+
+	const shared = useShared();
 </script>
 
 <header class="sticky top-0 z-10 bg-bg">
@@ -34,6 +37,10 @@
 			>
 				<Icon name="github" />
 			</Button>
+
+			<div class="max-md:hidden">
+				<DownloadButton latest={shared.latest} platform={shared.platform} />
+			</div>
 		</div>
 	</div>
 </header>
