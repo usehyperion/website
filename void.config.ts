@@ -5,6 +5,9 @@ export default defineConfig({
 	routing: {
 		typedRoutes: true,
 	},
+	cloudflare: {
+		name: "hyperion-web",
+	},
 	worker: {
 		compatibility_date: "2026-02-24",
 	},
