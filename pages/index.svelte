@@ -1,7 +1,11 @@
 <script lang="ts">
 	import FeatureAccordion from "../src/components/FeatureAccordion.svelte";
+	import type { Props } from "./index.server";
+	import LatestRelease from "../src/components/home/LatestRelease.svelte";
 	import Hero from "../src/components/home/Hero.svelte";
 	import Download from "../src/components/home/Download.svelte";
+
+	let { latest }: Props = $props();
 </script>
 
 <Hero />
@@ -24,5 +28,9 @@
 
 	<FeatureAccordion />
 </section>
+
+{#if latest}
+	<LatestRelease {latest} />
+{/if}
 
 <Download />
