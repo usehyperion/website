@@ -166,3 +166,37 @@
 		@apply rounded-md border border-line bg-raised px-[0.4em] py-[0.1em] font-mono text-[0.875em];
 	}
 }
+
+@layer components {
+	.prose {
+		@apply grid max-w-[68ch] gap-[0.9em] text-muted;
+
+		:where(h1, h2, h3, h4) {
+			@apply mt-[0.6em] text-base font-semibold text-fg;
+		}
+
+		:where(ul, ol) {
+			@apply grid gap-[0.35em] pl-[1.2em];
+		}
+
+		ul {
+			@apply list-disc;
+		}
+
+		ol {
+			@apply list-decimal;
+		}
+
+		a {
+			@apply text-fg underline;
+		}
+
+		pre {
+			@apply overflow-x-auto rounded-chip border border-line bg-well px-4 py-3.5;
+
+			code {
+				@apply border-0 bg-transparent p-0;
+			}
+		}
+	}
+}

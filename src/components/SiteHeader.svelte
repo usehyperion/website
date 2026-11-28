@@ -6,6 +6,11 @@
 	import { REPO_URL } from "../lib/release-shared";
 
 	const shared = useShared();
+
+	const NAV = [
+		{ href: "/", label: "Home", prefix: false },
+		{ href: "/releases", label: "Releases", prefix: false },
+	] as const;
 </script>
 
 <header class="sticky top-0 z-10 bg-bg">
@@ -25,6 +30,24 @@
 
 			<span class="max-xs:hidden">Hyperion</span>
 		</Link>
+
+		<nav
+			class="inline-flex gap-0.5 rounded-full border bg-well p-1 inset-shadow-well"
+			aria-label="Primary"
+		>
+			{#each NAV as item (item.href)}
+				<Link
+					class={[
+						"inline-flex h-8 items-center rounded-full border border-transparent px-3.5 text-ui font-medium text-muted no-underline transition-colors duration-200 ease-out hover:text-fg max-xs:px-2.75 max-xs:text-sm",
+						"data-void-active:border-line-strong data-void-active:bg-thumb data-void-active:text-fg data-void-active:shadow-thumb data-void-pending:opacity-60",
+					]}
+					href={item.href}
+					activeMatch={item.prefix ? "prefix" : undefined}
+				>
+					{item.label}
+				</Link>
+			{/each}
+		</nav>
 
 		<div class="ml-auto flex items-center gap-2">
 			<Button
