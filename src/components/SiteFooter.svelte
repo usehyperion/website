@@ -2,6 +2,7 @@
 	import { Link } from "@void/svelte";
 	import Logo from "./Logo.svelte";
 	import { REPO_URL } from "../lib/release-shared.js";
+	import { THEMES_REPO_URL } from "../lib/theme-shared.js";
 </script>
 
 <footer class="mt-[clamp(96px,12vw,160px)] border-t">
@@ -19,10 +20,12 @@
 			aria-label="Footer"
 		>
 			<Link href="/releases">Releases</Link>
+			<Link href="/themes">Themes</Link>
 			<a href={REPO_URL} target="_blank" rel="noreferrer noopener">Source</a>
 			<a href="{REPO_URL}/issues/new/choose" target="_blank" rel="noreferrer noopener">
 				Report a bug
 			</a>
+			<a href={THEMES_REPO_URL} target="_blank" rel="noreferrer noopener">Submit a theme</a>
 		</nav>
 	</div>
 </footer>

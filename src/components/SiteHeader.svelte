@@ -9,6 +9,7 @@
 
 	const NAV = [
 		{ href: "/", label: "Home", prefix: false },
+		{ href: "/themes", label: "Themes", prefix: true },
 		{ href: "/releases", label: "Releases", prefix: false },
 	] as const;
 </script>
