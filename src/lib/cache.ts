@@ -20,6 +20,7 @@ export class UpstreamError extends Error {
 interface CachedOptions {
 	ttl?: number;
 	as?: "json" | "text";
+	optional?: boolean;
 }
 
 /**
@@ -28,7 +29,7 @@ interface CachedOptions {
  * to the last good value so a rate limit never takes a page down.
  */
 export async function cached<T>(url: string, options: CachedOptions = {}): Promise<T> {
-	const { ttl = 300, as = "json" } = options;
+	const { ttl = 300, as = "json", optional = false } = options;
 
 	const key = `${as} ${url}`;
 	const hit = memo.get(key);
@@ -61,6 +62,11 @@ export async function cached<T>(url: string, options: CachedOptions = {}): Promi
 				headers,
 				cf: { cacheTtl: ttl, cacheEverything: true },
 			} as RequestInit);
+
+			if (res.status === 404 && optional) {
+				memo.set(key, { at: Date.now(), value: null });
+				return null;
+			}
 
 			if (!res.ok) {
 				throw new UpstreamError(url, res.status);

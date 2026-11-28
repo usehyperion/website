@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Link } from "@void/svelte";
+	import { routeUrl } from "void/routes";
 	import type { ThemeSummary } from "../lib/theme-shared";
 
 	interface Props {
@@ -9,7 +11,7 @@
 </script>
 
 <article
-	class="panel group relative grid grid-rows-[auto_1fr] gap-1 p-2.5 transition-[border-color] duration-250 ease-out hover:border-line-strong"
+	class="panel group relative grid grid-rows-[auto_1fr] gap-1 p-2.5 transition-[border-color] duration-250 ease-out hover:border-line-strong has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-accent"
 >
 	<div class="well aspect-[1.59] overflow-hidden">
 		{#if theme.previewUrl}
@@ -29,7 +31,16 @@
 
 	<div class="grid content-start gap-1.5 px-2 pt-3 pb-1.5">
 		<div class="flex items-baseline justify-between gap-3">
-			<h3 class="text-title font-semibold">{theme.name}</h3>
+			<h3 class="text-title font-semibold">
+				<Link
+					class="no-underline outline-none after:absolute after:inset-0 after:rounded-[inherit]"
+					href={routeUrl("/themes/[id]", {
+						params: { id: theme.id },
+					})}
+				>
+					{theme.name}
+				</Link>
+			</h3>
 
 			<span class="font-mono text-caption text-subtle tabular-nums">v{theme.version}</span>
 		</div>

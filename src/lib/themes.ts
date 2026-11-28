@@ -1,5 +1,6 @@
 import { cached } from "./cache";
-import { THEMES_REPO, type ThemeSummary } from "./theme-shared";
+import { renderMarkdown } from "./markdown";
+import { THEMES_REPO, THEMES_REPO_URL, type ThemeSummary } from "./theme-shared";
 
 export { THEMES_REPO, THEMES_REPO_URL, type ThemeSummary } from "./theme-shared";
 
@@ -8,6 +9,11 @@ const RAW = `https://raw.githubusercontent.com/${THEMES_REPO}/${BRANCH}`;
 
 // Mirrors the app's validation in hyperion/src/lib/themes.ts.
 const ID_REGEX = /^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$/i;
+
+export interface ThemeDetail extends ThemeSummary {
+	readmeHtml: string | null;
+	sourceUrl: string;
+}
 
 function text(value: unknown, max: number, fallback: string) {
 	if (typeof value !== "string") return fallback;
@@ -88,4 +94,32 @@ export async function listThemes(): Promise<ThemeSummary[]> {
 	return themes
 		.filter((theme): theme is ThemeSummary => theme !== null)
 		.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function getTheme(id: string): Promise<ThemeDetail | null> {
+	if (!ID_REGEX.test(id)) return null;
+
+	const list = (await index()).get(id);
+	if (!list) return null;
+
+	const theme = await load(id, list);
+	if (!theme) return null;
+
+	let readmeHtml: string | null = null;
+	if (list.includes("README.md")) {
+		const readme = await cached<string | null>(rawUrl(id, "README.md"), {
+			ttl: 600,
+			as: "text",
+			optional: true,
+		});
+		// Drop a leading H1 that only repeats the theme's name.
+		const body = readme?.replace(/^#\s+.+\n+/, "").trim();
+		if (body && body !== theme.description) readmeHtml = renderMarkdown(body);
+	}
+
+	return {
+		...theme,
+		readmeHtml,
+		sourceUrl: `${THEMES_REPO_URL}/tree/${BRANCH}/themes/${id}`,
+	};
 }
