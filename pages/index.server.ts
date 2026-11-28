@@ -2,14 +2,19 @@ import { defineHandler, defineHead } from "void";
 import type { InferProps } from "void";
 
 import { getReleases } from "../src/lib/releases";
+import { listThemes } from "../src/lib/themes";
 
 export type Props = InferProps<typeof loader>;
 
 export const loader = defineHandler(async () => {
-	const releases = await getReleases().catch(() => []);
+	const [releases, themes] = await Promise.all([
+		getReleases().catch(() => []),
+		listThemes().catch(() => []),
+	]);
 
 	return {
 		latest: releases.find((release) => release.latest) ?? null,
+		themes,
 	};
 });
 

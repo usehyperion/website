@@ -3,9 +3,10 @@
 	import type { Props } from "./index.server";
 	import LatestRelease from "../src/components/home/LatestRelease.svelte";
 	import Hero from "../src/components/home/Hero.svelte";
+	import Themes from "../src/components/home/Themes.svelte";
 	import Download from "../src/components/home/Download.svelte";
 
-	let { latest }: Props = $props();
+	let { latest, themes }: Props = $props();
 </script>
 
 <Hero />
@@ -28,6 +29,8 @@
 
 	<FeatureAccordion />
 </section>
+
+<Themes {themes} />
 
 {#if latest}
 	<LatestRelease {latest} />
