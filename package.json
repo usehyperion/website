@@ -2,6 +2,7 @@
 	"name": "website",
 	"private": true,
 	"type": "module",
+	"packageManager": "pnpm@12.23.0",
 	"devDependencies": {
 		"@sveltejs/vite-plugin-svelte": "7.3.2",
 		"@testing-library/dom": "^10.4.2",
