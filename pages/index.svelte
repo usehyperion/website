@@ -1,6 +1,7 @@
 <script lang="ts">
 	import FeatureAccordion from "../src/components/FeatureAccordion.svelte";
 	import Hero from "../src/components/home/Hero.svelte";
+	import Download from "../src/components/home/Download.svelte";
 </script>
 
 <Hero />
@@ -23,3 +24,5 @@
 
 	<FeatureAccordion />
 </section>
+
+<Download />

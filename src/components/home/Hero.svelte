@@ -38,6 +38,10 @@
 			{#if shared.latest}
 				<span>v{shared.latest.version}</span>
 				{#if heroInstaller}<span>{heroInstaller.label}</span>{/if}
+
+				<a href="#download" class="text-muted hover:text-fg">
+					{shared.platform.mobile ? "Desktop only: see builds" : "Other platforms"}
+				</a>
 			{:else}
 				<span>macOS · Windows · Linux</span>
 			{/if}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { OS_LABEL, type Platform } from "../lib/platform";
-	import { recommend, REPO_URL, type LatestSummary } from "../lib/release-shared";
+	import { recommend, type LatestSummary } from "../lib/release-shared";
 	import Button from "./Button.svelte";
 	import Icon from "./Icon.svelte";
 
@@ -19,9 +19,8 @@
 </script>
 
 <Button
-	href={installer ? installer.url : `${REPO_URL}/releases`}
+	href={installer ? installer.url : "/#download"}
 	download={installer ? true : undefined}
-	external={!installer}
 	variant="light"
 	{size}
 >
