@@ -13,7 +13,12 @@ const ID_REGEX = /^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$/i;
 export interface ThemeDetail extends ThemeSummary {
 	readmeHtml: string | null;
 	sourceUrl: string;
+	files: string[];
 }
+
+// Kept out of downloads: the app never reads them.
+const NOT_INSTALLED = new Set(["preview.png", "README.md"]);
+const MAX_FILES = 200;
 
 function text(value: unknown, max: number, fallback: string) {
 	if (typeof value !== "string") return fallback;
@@ -61,7 +66,7 @@ async function index() {
 	return files;
 }
 
-const rawUrl = (id: string, file: string) =>
+export const rawUrl = (id: string, file: string) =>
 	`${RAW}/themes/${id}/${file.split("/").map(encodeURIComponent).join("/")}`;
 
 async function load(id: string, files: string[]): Promise<ThemeSummary | null> {
@@ -121,5 +126,6 @@ export async function getTheme(id: string): Promise<ThemeDetail | null> {
 		...theme,
 		readmeHtml,
 		sourceUrl: `${THEMES_REPO_URL}/tree/${BRANCH}/themes/${id}`,
+		files: list.filter((file) => !NOT_INSTALLED.has(file)).slice(0, MAX_FILES),
 	};
 }

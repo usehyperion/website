@@ -19,7 +19,7 @@ export class UpstreamError extends Error {
 
 interface CachedOptions {
 	ttl?: number;
-	as?: "json" | "text";
+	as?: "json" | "text" | "bytes";
 	optional?: boolean;
 }
 
@@ -72,7 +72,12 @@ export async function cached<T>(url: string, options: CachedOptions = {}): Promi
 				throw new UpstreamError(url, res.status);
 			}
 
-			const value = as === "json" ? await res.json() : await res.text();
+			const value =
+				as === "json"
+					? await res.json()
+					: as === "bytes"
+						? new Uint8Array(await res.arrayBuffer())
+						: await res.text();
 
 			memo.set(key, { at: Date.now(), value });
 
