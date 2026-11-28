@@ -1,4 +1,5 @@
 import { cached } from "./cache";
+import { renderInline, renderMarkdown } from "./markdown";
 import type { Arch, OS } from "./platform";
 import { REPO, type Installer, type LatestSummary } from "./release-shared";
 
@@ -8,11 +9,23 @@ interface GitHubRelease {
 	tag_name: string;
 	name: string | null;
 	html_url: string;
+	body: string | null;
 	draft: boolean;
 	prerelease: boolean;
 	published_at: string | null;
 	created_at: string;
 	assets: { name: string; size: number; browser_download_url: string }[];
+}
+
+export interface NoteItem {
+	scope: string | null;
+	html: string;
+	refs: { label: string; url: string; kind: "commit" | "pr" | "link" }[];
+}
+
+export interface NoteSection {
+	title: string;
+	items: NoteItem[];
 }
 
 export interface Release {
@@ -22,6 +35,9 @@ export interface Release {
 	date: string;
 	prerelease: boolean;
 	latest: boolean;
+	sections: NoteSection[];
+	/** Rendered body when it doesn't follow the release-please format. */
+	fallbackHtml: string | null;
 	installers: Installer[];
 }
 
@@ -80,6 +96,67 @@ function sortInstallers(list: Installer[]) {
 	);
 }
 
+const TRAILING_REF = /\s*\(\[([^\]]+)\]\(([^)\s]+)\)\)\s*$/;
+
+function parseItem(line: string): NoteItem {
+	let text = line.trim();
+	const refs: NoteItem["refs"] = [];
+
+	let match: RegExpMatchArray | null;
+	while ((match = text.match(TRAILING_REF))) {
+		const [, label, url] = match;
+		const kind = /^[0-9a-f]{7,40}$/.test(label)
+			? "commit"
+			: /^#\d+$/.test(label)
+				? "pr"
+				: "link";
+		refs.unshift({ label, url, kind });
+		text = text.slice(0, match.index).trimEnd();
+	}
+
+	let scope: string | null = null;
+
+	const bold = text.match(/^\*\*([^*]+?):\*\*\s*(.*)$/);
+
+	if (bold) {
+		scope = bold[1];
+		text = bold[2];
+	}
+
+	// Release notes start lower-case ("jump to replies"); sentence-case them.
+	text = text.charAt(0).toUpperCase() + text.slice(1);
+
+	return { scope, html: renderInline(text), refs };
+}
+
+function parseNotes(body: string): NoteSection[] {
+	const sections: NoteSection[] = [];
+	let current: NoteSection | null = null;
+
+	for (const raw of body.split(/\r?\n/)) {
+		const heading = raw.match(/^#{2,4}\s+(.+?)\s*$/);
+
+		if (heading) {
+			// The "## [0.14.0](compare-url) (date)" line repeats the header.
+			if (/^\[?\d+\.\d+/.test(heading[1])) continue;
+			current = { title: heading[1], items: [] };
+			sections.push(current);
+			continue;
+		}
+
+		const bullet = raw.match(/^\s*[*-]\s+(.+)$/);
+		if (bullet) {
+			if (!current) {
+				current = { title: "Changes", items: [] };
+				sections.push(current);
+			}
+			current.items.push(parseItem(bullet[1]));
+		}
+	}
+
+	return sections.filter((section) => section.items.length > 0);
+}
+
 export async function getReleases(): Promise<Release[]> {
 	const data = await cached<GitHubRelease[]>(
 		`https://api.github.com/repos/${REPO}/releases?per_page=100`,
@@ -89,15 +166,22 @@ export async function getReleases(): Promise<Release[]> {
 	const published = data.filter((release) => !release.draft);
 	const latestTag = published.find((release) => !release.prerelease)?.tag_name;
 
-	return published.map((release) => ({
-		tag: release.tag_name,
-		version: release.tag_name.replace(/^v/, ""),
-		url: release.html_url,
-		date: release.published_at ?? release.created_at,
-		prerelease: release.prerelease,
-		latest: release.tag_name === latestTag,
-		installers: sortInstallers(release.assets.map(toInstaller).filter((i) => i !== null)),
-	}));
+	return published.map((release) => {
+		const body = release.body?.trim() ?? "";
+		const sections = parseNotes(body);
+
+		return {
+			tag: release.tag_name,
+			version: release.tag_name.replace(/^v/, ""),
+			url: release.html_url,
+			date: release.published_at ?? release.created_at,
+			prerelease: release.prerelease,
+			latest: release.tag_name === latestTag,
+			sections,
+			fallbackHtml: sections.length === 0 && body ? renderMarkdown(body) : null,
+			installers: sortInstallers(release.assets.map(toInstaller).filter((i) => i !== null)),
+		};
+	});
 }
 
 export async function getLatest(): Promise<LatestSummary | null> {
